@@ -131,7 +131,9 @@ export function ReceiptFlow({ groupId, receiptId, step }: ReceiptFlowProps) {
       ? previousRoute.step
       : null;
   const origin =
-    previousStep === 'assign' || previousStep === 'adjust' ? previousStep : null;
+    previousStep === 'assign' || previousStep === 'adjust' || previousStep === 'results'
+      ? previousStep
+      : null;
 
   if (!receipt || receipt.id !== receiptId) {
     return (
@@ -226,7 +228,12 @@ export function ReceiptFlow({ groupId, receiptId, step }: ReceiptFlowProps) {
       return (
         <>
           {chrome}
-          <ResultsScreen receipt={receipt} onBack={() => backTo('adjust')} onHome={goToGroup} />
+          <ResultsScreen
+            receipt={receipt}
+            onBack={() => backTo('adjust')}
+            onHome={goToGroup}
+            onEditTitle={() => goTo('verify')}
+          />
         </>
       );
     default:

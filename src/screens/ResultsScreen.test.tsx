@@ -53,9 +53,9 @@ describe('résultats', () => {
     });
   });
 
-  async function openResults() {
+  async function openResults(merchant: string | null = 'Chez Victoire') {
     seedReceipt('tTEST123456', {
-      merchant: 'Chez Victoire',
+      merchant,
       step: 'results',
       lines: [
         lineOf('l1', 'Tartare', 3000, [{ personId: 'm-mathieu', shares: 1 }]),
@@ -71,7 +71,7 @@ describe('résultats', () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(await screen.findByText('Colocation'));
-    await user.click(await screen.findByText('Chez Victoire'));
+    await user.click(await screen.findByText(merchant ?? 'Ticket sans nom'));
     await screen.findByText('Étape 3 sur 3');
     return user;
   }
@@ -131,6 +131,20 @@ describe('résultats', () => {
     ]);
     // The server's guard rail: the shares must add up to the total.
     expect(sent.shares.reduce((sum, share) => sum + share.amountCents, 0)).toBe(sent.totalCents);
+  });
+
+  it('avertit avant l’envoi quand le ticket n’a pas de nom, et permet d’en saisir un', async () => {
+    const user = await openResults(null);
+
+    expect(screen.getByRole('group', { name: 'Ticket sans nom' })).toHaveTextContent(
+      /est inconnu.*« Ticket — /,
+    );
+    await user.click(screen.getByRole('button', { name: 'Ajouter un nom' }));
+    await user.type(await screen.findByLabelText('Commerçant'), 'IGA');
+    await user.click(screen.getByRole('button', { name: 'Continuer' }));
+
+    await screen.findByText('Étape 3 sur 3');
+    expect(screen.queryByRole('group', { name: 'Ticket sans nom' })).not.toBeInTheDocument();
   });
 
   it('demande confirmation avant de renvoyer une dépense déjà envoyée', async () => {

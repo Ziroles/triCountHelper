@@ -18,6 +18,7 @@ import {
   copyText,
   personAmountText,
   receiptHeading,
+  receiptTitle,
 } from '../lib/export';
 import { personById } from '../lib/people';
 import { tricountUrl, useTricountPush } from '../integrations/tricount/push';
@@ -27,6 +28,7 @@ type ResultsScreenProps = {
   receipt: Receipt;
   onBack: () => void;
   onHome: () => void;
+  onEditTitle: () => void;
 };
 
 /** `plats 47,95, remise −2,54, taxes 6,80, pourb. 8,18` */
@@ -43,7 +45,7 @@ function breakdownText(person: PersonTotals): string {
 }
 
 /** Étape 3 — Envoi : la part de chacun, le payeur, puis l'envoi vers Tricount. */
-export function ResultsScreen({ receipt, onBack, onHome }: ResultsScreenProps) {
+export function ResultsScreen({ receipt, onBack, onHome, onEditTitle }: ResultsScreenProps) {
   const people = useGroupPeople();
   const group = useAppStore((s) => s.group);
   const online = useAppStore((s) => s.online);
@@ -125,6 +127,8 @@ export function ResultsScreen({ receipt, onBack, onHome }: ResultsScreenProps) {
   ];
 
   const busy = push.status.kind === 'busy';
+  // Once sent, the warning comes too late: « Déjà envoyé » takes its place.
+  const untitled = !receipt.merchant?.trim() && !push.lastSent;
 
   return (
     <Screen
@@ -134,7 +138,7 @@ export function ResultsScreen({ receipt, onBack, onHome }: ResultsScreenProps) {
       action={<MenuButton items={menu} />}
       step={3}
       banner={
-        push.status.kind === 'failed' || settlement.unassignedLineIds.length > 0 ? (
+        push.status.kind === 'failed' || settlement.unassignedLineIds.length > 0 || untitled ? (
           <>
             {push.status.kind === 'failed' ? (
               <Banner tone="warn" label="Envoi impossible">
@@ -147,6 +151,20 @@ export function ResultsScreen({ receipt, onBack, onHome }: ResultsScreenProps) {
                 {settlement.unassignedLineIds.length > 1 ? 's' : ''} sans participant :{' '}
                 <span className="num">{formatAmount(settlement.unassignedLinesCents)}</span> hors
                 répartition
+              </Banner>
+            ) : null}
+            {untitled ? (
+              <Banner
+                tone="warn"
+                label="Ticket sans nom"
+                action={
+                  <button type="button" className="linkButton" onClick={onEditTitle}>
+                    Ajouter un nom
+                  </button>
+                }
+              >
+                Le nom du commerce est inconnu. La dépense s’appellera «{' '}
+                {receiptTitle(receipt)} » dans Tricount.
               </Banner>
             ) : null}
           </>
